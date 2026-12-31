@@ -1,0 +1,209 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Groovy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A dark music streaming dashboard demo with a sidebar, featured song, artists, genres, charts and a player that plays synthesized loops. People can search, favourite songs and make playlists. All artists and songs are fictional.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: sidebar | hero over (artists, genres, charts) | player */
+:root{color-scheme:dark;--bg:#0b0b10;--side:#111118;--card:#181821;--line:#272733;--fg:#f3f3f8;--mute:#9292a6;--blue:#5b74ff;--violet:#9b5cff;--d:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 24px}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg.lucide{width:17px;height:17px;flex:none}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr) 270px;gap:16px;max-width:1360px;margin:auto;align-items:start}
+aside{background:var(--side);border-radius:18px;padding:18px 10px}
+.brand{font:700 22px var(--d);display:flex;gap:8px;align-items:center;padding:0 10px}
+.brand svg{color:var(--violet)}
+h6{margin:20px 10px 6px;font-size:11px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+.nav{display:flex;gap:10px;align-items:center;width:100%;padding:7px 10px;border-radius:10px;color:var(--mute);text-align:left}
+.nav:hover{color:var(--fg);background:var(--card)}
+.nav.on{color:var(--fg);background:linear-gradient(90deg,#5b74ff40,#9b5cff14);box-shadow:0 0 18px #5b74ff45}
+.nav.on svg{color:var(--blue)}
+#newform{display:flex;gap:6px;padding:4px 10px}#newform input{min-width:0;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+main{display:grid;gap:16px;min-width:0}
+.top{display:flex;gap:10px;align-items:center}
+.search{flex:1;display:flex;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:9px 12px;color:var(--mute);min-width:0}
+.search input{background:none;border:0;outline:0;width:100%;color:var(--fg)}
+#menu{display:none}
+.hero{position:relative;overflow:hidden;border-radius:22px;min-height:300px;padding:30px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(120% 140% at 85% 30%,#35206f,#151028 45%,#0e0e15)}
+.hero .art{position:absolute;right:0;top:0;height:100%;width:55%}
+.hero>*:not(.art){position:relative;max-width:62%}
+.tag{color:#c3b4ff;font-weight:600}
+h1{font:700 clamp(34px,4.6vw,60px)/1.02 var(--d);margin:10px 0 8px;letter-spacing:-.02em;text-wrap:balance}
+.hero p{margin:0 0 4px;color:var(--mute)}
+.row{display:flex;gap:10px;margin-top:18px;align-items:center}
+.cta{display:flex;gap:8px;align-items:center;background:linear-gradient(100deg,var(--blue),var(--violet));border-radius:99px;padding:11px 22px;font-weight:600;transition:transform .2s,box-shadow .2s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 10px 26px #6f5cff66}
+.round{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.liked svg{fill:var(--violet);color:var(--violet)}
+.card{background:var(--card);border-radius:18px;padding:16px;min-width:0}
+h2{font:500 16px var(--d);margin:0 0 12px}
+.artists{display:grid;grid-template-columns:repeat(6,minmax(84px,1fr));gap:12px;overflow-x:auto}
+.artist{text-align:center;transition:transform .2s}.artist:hover{transform:translateY(-4px)}
+.artist canvas{width:100%;aspect-ratio:1;border-radius:14px;display:block;margin-bottom:6px}
+small{color:var(--mute);display:block;font-size:12px}
+.duo{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,1.8fr);gap:16px}
+.genres{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.genre{height:58px;border-radius:12px;padding:8px 10px;text-align:left;font-weight:600;transition:filter .2s,transform .2s}
+.genre:hover{filter:brightness(1.2);transform:scale(1.03)}.genre.on{outline:2px solid #fff}
+.track{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px}
+.track:hover{background:#ffffff0c}.track.on{background:#5b74ff22}
+.track canvas{width:40px;height:40px;border-radius:8px;flex:none}
+.track .name{flex:1;min-width:0;text-align:left}.name b,.name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-weight:500}
+.time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px}
+.icon{color:var(--mute);display:grid;place-items:center;width:28px;height:28px}.icon:hover,.icon.on{color:var(--blue)}
+.player{background:var(--card);border-radius:18px;overflow:hidden;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);text-align:center}
+.pbody{padding:18px}
+#cover{width:100%;aspect-ratio:1;border-radius:14px;display:block;box-shadow:0 18px 40px #0008}
+#ptitle{font:700 22px var(--d);margin:14px 0 0}
+input[type=range]{accent-color:var(--blue);width:100%;min-width:0}
+.seek,.vol{display:flex;gap:8px;align-items:center;margin-top:10px}
+.controls{display:flex;justify-content:space-between;align-items:center;padding:18px;background:linear-gradient(120deg,var(--blue),var(--violet))}
+.controls .icon{color:#fff}.controls .icon.on{background:#0005;border-radius:8px}
+#play{width:52px;height:52px;border-radius:16px;background:#fff;color:#3b3bb8;display:grid;place-items:center}
+.empty{color:var(--mute);padding:12px 6px}
+@media(max-width:1080px){.app{grid-template-columns:200px minmax(0,1fr)}.player{grid-column:1/-1;position:sticky;bottom:0;top:auto;z-index:5;display:flex;flex-wrap:wrap;align-items:center;box-shadow:0 -8px 30px #000a}
+ .pbody{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 12px;flex:1 1 300px;padding:10px;text-align:left}#cover{grid-row:span 2}#ptitle{margin:0;font-size:16px}.seek{grid-column:1/-1}.vol,#plabel,.pbody small:last-child:not(#partist){display:none}.controls{flex:1 1 260px;align-self:stretch;padding:10px 18px}}
+@media(max-width:720px){.app{grid-template-columns:minmax(0,1fr)}aside{display:none}aside.open{display:block}#menu{display:grid}.duo{grid-template-columns:minmax(0,1fr)}.hero{padding:22px;min-height:320px;justify-content:flex-end}.hero .art{width:80%;opacity:.45}.hero>*:not(.art){max-width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+<aside id="side">
+ <div class="brand"><i data-lucide="audio-lines"></i>GROOVY</div>
+ <h6>Menu</h6><div id="n1"></div><h6>Your library</h6><div id="n2"></div>
+ <h6>Playlists</h6><button class="nav" id="create"><i data-lucide="plus-square"></i>Create new playlist</button>
+ <form id="newform" hidden><input id="plname" placeholder="Name, then Enter" maxlength="30" aria-label="Playlist name"></form>
+ <div id="n3"></div>
+</aside>
+<main>
+ <div class="top"><button class="round" id="menu" aria-label="Menu"><i data-lucide="menu"></i></button>
+  <label class="search"><i data-lucide="search"></i><input id="q" placeholder="Search songs or artists" aria-label="Search"></label></div>
+ <section class="hero" id="hero">
+  <canvas class="art" id="heroart" width="600" height="600"></canvas>
+  <div class="tag">Trending new hit</div><h1>Midnight Signal</h1>
+  <p>Aria Vale · 63 million plays</p><p>A slow-burning synth anthem for late drives.</p>
+  <div class="row"><button class="cta" id="heroplay"><i data-lucide="play"></i>Play now</button><button class="round" id="herofav" aria-label="Favourite"><i data-lucide="heart"></i></button></div>
+ </section>
+ <section class="card"><h2>Top artists</h2><div class="artists" id="artists"></div></section>
+ <div class="duo">
+  <section class="card"><h2>Genres</h2><div class="genres" id="genres"></div></section>
+  <section class="card"><h2 id="ltitle">Top charts</h2><div id="list"></div></section>
+ </div>
+</main>
+<section class="player" aria-label="Player">
+ <div class="pbody"><h2 id="plabel" style="text-align:left">Player</h2><canvas id="cover" width="300" height="300"></canvas>
+  <div><div id="ptitle"></div><small id="partist"></small></div>
+  <div class="seek"><span class="time" id="cur">0:00</span><input type="range" id="seek" min="0" value="0" aria-label="Seek"><span class="time" id="dur"></span></div>
+  <div class="vol"><i data-lucide="volume-2"></i><input type="range" id="vol" min="0" max="100" value="60" aria-label="Volume"></div>
+  <small style="margin-top:8px">Demo audio is a synthesized loop</small>
+ </div>
+ <div class="controls">
+  <button class="icon" id="shuf" aria-label="Shuffle"><i data-lucide="shuffle"></i></button>
+  <button class="icon" id="prev" aria-label="Previous"><i data-lucide="skip-back"></i></button>
+  <button id="play" aria-label="Play or pause"></button>
+  <button class="icon" id="next" aria-label="Next"><i data-lucide="skip-forward"></i></button>
+  <button class="icon" id="rep" aria-label="Repeat"><i data-lucide="repeat"></i></button>
+ </div>
+</section>
+</div>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// [title, artist, genre, seconds, hue, album, millions]
+const S=[["Midnight Signal","Aria Vale","Electro Pop",224,258,"Night Transit",63],
+["Glass Horizon","Kairo North","Dance",198,205,"Open Water",51],
+["Paper Lanterns","Sajan Rai","Nepali Pop",241,18,"Asar Skies",47],
+["Velvet Static","The Low Tides","Indie",213,338,"Static Bloom",39],
+["Himal Morning","Mira Thapa","Nepali Pop",187,170,"Hill Songs",35],
+["Neon Monsoon","Juno Park","Hip Hop",176,285,"Rainline",28],
+["Slow Orbit","Elio Marsh","Classical",262,42,"Quiet Planets",17],
+["Koshi Drift","Sajan Rai","Indie",205,190,"Asar Skies",14]];
+const ART=[...new Set(S.map(s=>s[1]))].slice(0,6);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let favs=store.get("favs",[]),recent=store.get("recent",[]),lists=store.get("lists",{"Design Flow":[1,6],"Best of 2026":[0,1,2,3],"Nepalese Hits":[2,4,7]});
+let view="Explore",filter=null,cur=0,pos=0,playing=false,shuf=false,rep=false;
+const fmt=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const icons=()=>window.lucide&&lucide.createIcons();
+
+function art(cv,hue,seed){const x=cv.getContext("2d"),w=cv.width,h=cv.height,g=x.createLinearGradient(0,0,w,h);
+ g.addColorStop(0,`hsl(${hue} 70% 55%)`);g.addColorStop(1,`hsl(${hue+60} 65% 22%)`);x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let i=1;i<9;i++){x.strokeStyle=`hsl(${hue+i*14} 90% 75% / .28)`;x.lineWidth=w/60;x.beginPath();x.arc(w*(.3+(seed%4)*.15),h*.75,i*w/10,0,7);x.stroke()}
+ x.fillStyle=`hsl(${hue+180} 80% 72%)`;x.beginPath();x.arc(w*.68,h*(.25+(seed%3)*.07),w*.11,0,7);x.fill()}
+// original hero portrait: silhouette with headphones
+function hero(){const x=$("heroart").getContext("2d");
+ for(let i=0;i<14;i++){x.strokeStyle=`hsl(${235+i*6} 90% 70% / ${.4-i*.025})`;x.lineWidth=3;x.beginPath();x.arc(340,270,150+i*16,0,7);x.stroke()}
+ const g=x.createLinearGradient(200,100,480,600);g.addColorStop(0,"#8f7bff");g.addColorStop(.5,"#34246e");g.addColorStop(1,"#0e0b1c");x.fillStyle=g;
+ x.beginPath();x.moveTo(150,600);x.quadraticCurveTo(170,470,285,450);x.lineTo(290,390);x.quadraticCurveTo(220,340,235,240);x.quadraticCurveTo(250,130,350,130);x.quadraticCurveTo(460,135,455,265);x.quadraticCurveTo(450,350,400,390);x.lineTo(405,450);x.quadraticCurveTo(530,470,550,600);x.fill();
+ x.strokeStyle="#cfc4ff";x.lineWidth=16;x.beginPath();x.arc(345,260,128,Math.PI*1.02,Math.PI*1.98);x.stroke();
+ x.fillStyle="#5b74ff";for(const px of[198,458]){x.beginPath();x.roundRect(px,235,36,90,18);x.fill()}}
+
+const NAV={n1:[["Explore","compass"],["Discover","sparkles"],["Trending","trending-up"],["Albums","disc-3"],["Artists","mic-2"],["Radio","radio"]],
+ n2:[["Recently Played","history"],["Your Albums","library"],["Favourite Songs","heart"],["Playlists","list-music"]]};
+function nav(){const b=(n,i)=>`<button class="nav ${view===n?"on":""}" data-view="${esc(n)}"><i data-lucide="${i}"></i>${esc(n)}</button>`;
+ for(const k in NAV)$(k).innerHTML=NAV[k].map(a=>b(...a)).join("");
+ $("n3").innerHTML=Object.keys(lists).map(n=>b(n,"music")).join("")}
+
+function ids(){const all=S.map((_,i)=>i),q=$("q").value.trim().toLowerCase();
+ if(q)return all.filter(i=>(S[i][0]+" "+S[i][1]).toLowerCase().includes(q));
+ if(filter)return all.filter(i=>S[i][filter[0]]===filter[1]);
+ if(Object.hasOwn(lists,view))return lists[view];
+ if(view==="Favourite Songs")return favs;
+ if(view==="Recently Played")return recent;
+ if(view==="Discover")return [...all].reverse();
+ if(view==="Trending")return all.slice(0,5);
+ if(view==="Albums"||view==="Your Albums")return [...all].sort((a,b)=>S[a][5].localeCompare(S[b][5]));
+ if(view==="Artists")return [...all].sort((a,b)=>S[a][1].localeCompare(S[b][1]));
+ if(view==="Playlists")return [...new Set(Object.values(lists).flat())];
+ return all}
+function render(){const l=ids(),inList=Object.hasOwn(lists,view)&&!$("q").value&&!filter;
+ $("ltitle").textContent=$("q").value?"Search results":filter?filter[1]:view==="Explore"?"Top charts":view==="Radio"?"Radio: all songs":view;
+ $("list").innerHTML=l.map(i=>{const s=S[i];return `<div class="track ${i===cur?"on":""}"><canvas width="80" height="80" data-art="${i}"></canvas>
+ <button class="name" data-play="${i}"><b>${s[0]}</b><small>${s[1]} · ${view.includes("Album")?s[5]:s[6]+"M plays"}</small></button><span class="time">${fmt(s[3])}</span>
+ <button class="icon ${favs.includes(i)?"liked":""}" data-fav="${i}" aria-label="Favourite"><i data-lucide="heart"></i></button>
+ <button class="icon" data-add="${i}" aria-label="Add or remove in open playlist" title="${inList?"Remove from playlist":"Add to "+esc(lastList||"")}"><i data-lucide="${inList?"minus":"plus"}"></i></button></div>`}).join("")||`<div class="empty">Nothing here yet. ${Object.hasOwn(lists,view)?"Go to Explore and use + to add songs.":"Play or favourite a song to fill this."}</div>`;
+ document.querySelectorAll("[data-art]").forEach(c=>art(c,S[c.dataset.art][4],+c.dataset.art));
+ $("herofav").classList.toggle("liked",favs.includes(0));nav();icons()}
+let lastList="Design Flow";
+
+/* synth loop */
+let ac,gain,timer,step=0;
+function tone(){const s=S[cur],base=110*2**((s[4]%12)/12),n=[0,7,12,15,19,15,12,7,3,10,15,19],t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type=s[2]==="Classical"?"sine":"triangle";o.frequency.value=base*2**(n[step++%n.length]/12);
+ g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(gain);o.start(t);o.stop(t+.5)}
+function setPlaying(p){playing=p;clearInterval(timer);
+ if(p){ac??=new AudioContext();if(!gain){gain=ac.createGain();gain.connect(ac.destination)}gain.gain.value=$("vol").value/100;ac.resume();
+  timer=setInterval(()=>{tone();pos+=.25;if(pos>=S[cur][3]){rep?pos=0:skip(1)}seek()},250)}
+ $("play").innerHTML=`<i data-lucide="${p?"pause":"play"}"></i>`;icons()}
+function seek(){$("seek").value=pos;$("cur").textContent=fmt(pos)}
+function load(i,go){cur=i;pos=0;step=0;const s=S[i];$("ptitle").textContent=s[0];$("partist").textContent=s[1]+" · "+s[5];
+ $("seek").max=s[3];$("dur").textContent=fmt(s[3]);art($("cover"),s[4],i);seek();
+ if(go){if(view!=="Recently Played"||!recent.includes(i)){recent=[i,...recent.filter(x=>x!==i)];store.set("recent",recent)}setPlaying(true)}render()}
+function skip(d){let l=ids();if(!l.length)l=S.map((_,i)=>i);let k=l.indexOf(cur);
+ let n=shuf&&l.length>1?(k+1+Math.floor(Math.random()*(l.length-1)))%l.length:(k+d+l.length)%l.length;load(l[n<0?0:n],playing)}
+function fav(i){favs=favs.includes(i)?favs.filter(x=>x!==i):[...favs,i];store.set("favs",favs);render()}
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.view){view=d.view;filter=null;$("q").value="";if(Object.hasOwn(lists,view))lastList=view;$("side").classList.remove("open");render()}
+ else if(d.play)load(+d.play,true);
+ else if(d.fav)fav(+d.fav);
+ else if(d.add){const i=+d.add;if(!$("q").value&&!filter&&Object.hasOwn(lists,view))lists[view]=lists[view].filter(x=>x!==i);else if(!lists[lastList].includes(i)){lists[lastList].push(i);b.classList.add("on");b.title="Added";store.set("lists",lists);return}store.set("lists",lists);render()}
+ else if(d.g){filter=filter&&filter[1]===d.g?null:[2,d.g];$("q").value="";genres();render()}
+ else if(d.a){filter=[1,d.a];$("q").value="";render()}});
+function genres(){$("genres").innerHTML=[["Dance",210],["Electro Pop",45],["Indie",15],["Hip Hop",255],["Classical",325],["Nepali Pop",165]].map(([g,h])=>`<button class="genre ${filter&&filter[1]===g?"on":""}" data-g="${g}" style="background:hsl(${h} 38% 38%)">${g}</button>`).join("")}
+$("artists").innerHTML=ART.map(a=>`<button class="artist" data-a="${a}"><canvas width="160" height="160"></canvas>${a}<small>${S.filter(s=>s[1]===a).reduce((n,s)=>n+s[6],0)}M plays</small></button>`).join("");
+document.querySelectorAll(".artist canvas").forEach((c,i)=>art(c,S.find(s=>s[1]===ART[i])[4]+25,i+1));
+$("create").onclick=()=>{$("newform").hidden=false;$("plname").focus()};
+$("newform").onsubmit=e=>{e.preventDefault();const n=$("plname").value.trim();if(!n)return;if(!Object.hasOwn(lists,n))lists[n]=[];store.set("lists",lists);view=lastList=n;filter=null;$("newform").hidden=true;$("plname").value="";render()};
+$("q").oninput=render;$("menu").onclick=()=>$("side").classList.toggle("open");
+$("play").onclick=()=>{if(!playing&&!recent.includes(cur))load(cur,true);else setPlaying(!playing)};
+$("heroplay").onclick=()=>load(0,true);$("herofav").onclick=()=>fav(0);
+$("prev").onclick=()=>skip(-1);$("next").onclick=()=>skip(1);
+$("shuf").onclick=()=>$("shuf").classList.toggle("on",shuf=!shuf);$("rep").onclick=()=>$("rep").classList.toggle("on",rep=!rep);
+$("seek").oninput=()=>{pos=+$("seek").value;seek()};$("vol").oninput=()=>{if(gain)gain.gain.value=$("vol").value/100};
+hero();genres();setPlaying(false);load(0,false);
+</script>
+
+</body></html>
